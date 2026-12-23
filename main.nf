@@ -577,6 +577,7 @@ process ASR {
     fi
 
     iqtree_states_add_part.py asr.state iqtree_anc.state
+    rm asr.state
     """
 }
 
@@ -630,7 +631,7 @@ process MUT_EXTRACTION {
     script:
     """
     # --threads ${task.cpus}
-    ARGS="--gencode $gencode --no-mutspec --outdir mout --syn --syn4f --nonsyn --save-exp-muts"
+    ARGS="--gencode $gencode --no-mutspec --outdir mout --syn --syn4f --nonsyn"
     if [ $cons_cat_cutoff -gt 0 ]; then
         ARGS="\$ARGS --rates $rates --cat-cutoff $cons_cat_cutoff"
     fi
