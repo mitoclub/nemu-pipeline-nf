@@ -358,111 +358,108 @@ process MSA {
     SEQ_COUNT=\$(grep -c "^>" input_clean.fasta || true)
     echo "Sequences remaining: \$SEQ_COUNT" >> alignment.log
 
+    NUM_SEQS_FLT=0
     if [ "\$SEQ_COUNT" -lt 2 ]; then
         echo "ERROR: Fewer than 2 sequences after length filter" >> alignment.log
-        touch msa.fasta
-        NUM_SEQS_FLT=0
-        exit 0
-    fi
-
-    # MSA Mode Selection
-    if [ "$msa_mode" = "auto" ]; then
-        if [ "\$SEQ_COUNT" -gt "$LARGE_DATA_CUTOFF" ]; then
-            msa_mode_sh="mafft_macse"
-        else
-            msa_mode_sh="macse"
-        fi
-    else
-        msa_mode_sh="$msa_mode"
-    fi
-
-    # ALIGNMENT
-    if [ "\$msa_mode_sh" = "mafft_macse" ]; then
-        # Big Data Strategy (Trim -> MacseRepair -> Mafft -> MacseBackTrans)
-        macse -prog trimNonHomologousFragments \
-            -seq input_clean.fasta -gc_def "$gencode" \
-            -out_NT 1_trimmed.fasta
-
-        macse -prog alignSequences \
-            -seq 1_trimmed.fasta -gc_def "$gencode" \
-            -out_NT 2_repaired.fasta \
-            -max_refine_iter 0 -local_realign_init 0
-
-        sed 's/-//g' 2_repaired.fasta > 3_ungapped.fasta
-
-        macse -prog translateNT2AA \
-            -seq 3_ungapped.fasta -gc_def "$gencode" \
-            -out_AA 4_protein.faa
-
-        mafft --thread "${task.cpus}" --auto --quiet 4_protein.faa > 5_aligned_protein.faa
-
-        macse -prog reportGapsAA2NT \
-            -align_AA 5_aligned_protein.faa \
-            -seq 3_ungapped.fasta -out_NT raw_alignment.fasta
-
-    elif [ "\$msa_mode_sh" = "macse" ]; then
-        # Pure MACSE
-        macse -prog alignSequences \
-            -seq input_clean.fasta -gc_def "$gencode" \
-            -out_NT raw_alignment.fasta \
-            -out_AA raw_alignment_AA.fasta
-    
-    elif [ "\$msa_mode_sh" = "mafft" ]; then
-        mafft --thread "${task.cpus}" --auto --quiet input_clean.fasta > raw_alignment.fasta
-    fi
-
-    if [ ! -s raw_alignment.fasta ]; then
-        echo "ERROR: Alignment produced no sequences" >> alignment.log
-        touch msa.fasta
-        NUM_SEQS_FLT=0
-        exit 0
-    fi
-
-    # SANITIZING
-    if [ "\$msa_mode_sh" != "mafft" ]; then
-        macse -prog exportAlignment \
-            -align raw_alignment.fasta \
-            -gc_def "$gencode" \
-            -ambi_OFF \
-            -codonForInternalStop "NNN" -codonForFinalStop "---" \
-            -codonForInternalFS "NNN" -codonForExternalFS "---" \
-            -out_NT sanitized_alignment.fasta \
-            -out_stat_per_seq macse_stat_per_seq.csv \
-            -out_stat_per_site macse_stat_per_site.csv
-    else
-        mv raw_alignment.fasta sanitized_alignment.fasta
-    fi
-
-    # POST-ALIGNMENT FILTERING
-    # For codon alignments, drop whole codon columns so the reading frame is preserved.
-    # For nucleotide (mafft) alignments, per-site gap cleaning is fine.
-    if [ "\$msa_mode_sh" = "mafft" ]; then
-        goalign clean sites -c "$MAX_GAP_SITE" -i sanitized_alignment.fasta -o filtered_sites.fasta
-        goalign clean seqs -c "$MAX_GAP_SEQ" -i filtered_sites.fasta -o filtered_seqs.fasta
-    else
-        clean_codon_gaps.py sanitized_alignment.fasta filtered_seqs.fasta "$MAX_GAP_SITE" "$MAX_GAP_SEQ"
-    fi
-    if [ ! -s filtered_seqs.fasta ]; then
-        echo "WARNING: No sequences left after gap filtering" >> alignment.log
         : > msa.fasta
     else
-        if grep -qE '^>OUTGRP(\$|[[:space:]])' filtered_seqs.fasta; then
-            seqkit grep -p 'OUTGRP' filtered_seqs.fasta > og.fasta
-            seqkit grep -v -p 'OUTGRP' filtered_seqs.fasta > rest.fasta
-            cat og.fasta rest.fasta > filtered_og_first.fasta
+        # MSA Mode Selection
+        if [ "$msa_mode" = "auto" ]; then
+            if [ "\$SEQ_COUNT" -gt "$LARGE_DATA_CUTOFF" ]; then
+                msa_mode_sh="mafft_macse"
+            else
+                msa_mode_sh="macse"
+            fi
         else
-            cp filtered_seqs.fasta filtered_og_first.fasta
+            msa_mode_sh="$msa_mode"
         fi
-        seqkit rmdup -P -s -w 0 < filtered_og_first.fasta > msa.fasta
+
+        # ALIGNMENT
+        if [ "\$msa_mode_sh" = "mafft_macse" ]; then
+            # Big Data Strategy (Trim -> MacseRepair -> Mafft -> MacseBackTrans)
+            macse -prog trimNonHomologousFragments \
+                -seq input_clean.fasta -gc_def "$gencode" \
+                -out_NT 1_trimmed.fasta
+
+            macse -prog alignSequences \
+                -seq 1_trimmed.fasta -gc_def "$gencode" \
+                -out_NT 2_repaired.fasta \
+                -max_refine_iter 0 -local_realign_init 0
+
+            sed 's/-//g' 2_repaired.fasta > 3_ungapped.fasta
+
+            macse -prog translateNT2AA \
+                -seq 3_ungapped.fasta -gc_def "$gencode" \
+                -out_AA 4_protein.faa
+
+            mafft --thread "${task.cpus}" --auto --quiet 4_protein.faa > 5_aligned_protein.faa
+
+            macse -prog reportGapsAA2NT \
+                -align_AA 5_aligned_protein.faa \
+                -seq 3_ungapped.fasta -out_NT raw_alignment.fasta
+
+        elif [ "\$msa_mode_sh" = "macse" ]; then
+            # Pure MACSE
+            macse -prog alignSequences \
+                -seq input_clean.fasta -gc_def "$gencode" \
+                -out_NT raw_alignment.fasta \
+                -out_AA raw_alignment_AA.fasta
+        
+        elif [ "\$msa_mode_sh" = "mafft" ]; then
+            mafft --thread "${task.cpus}" --auto --quiet input_clean.fasta > raw_alignment.fasta
+        fi
+
+        if [ ! -s raw_alignment.fasta ]; then
+            echo "ERROR: Alignment produced no sequences" >> alignment.log
+            : > msa.fasta
+        else
+            # SANITIZING
+            if [ "\$msa_mode_sh" != "mafft" ]; then
+                macse -prog exportAlignment \
+                    -align raw_alignment.fasta \
+                    -gc_def "$gencode" \
+                    -ambi_OFF \
+                    -codonForInternalStop "NNN" -codonForFinalStop "---" \
+                    -codonForInternalFS "NNN" -codonForExternalFS "---" \
+                    -out_NT sanitized_alignment.fasta \
+                    -out_stat_per_seq macse_stat_per_seq.csv \
+                    -out_stat_per_site macse_stat_per_site.csv
+            else
+                mv raw_alignment.fasta sanitized_alignment.fasta
+            fi
+
+            # POST-ALIGNMENT FILTERING
+            # For codon alignments, drop whole codon columns so the reading frame is preserved.
+            # For nucleotide (mafft) alignments, per-site gap cleaning is fine.
+            if [ "\$msa_mode_sh" = "mafft" ]; then
+                goalign clean sites -c "$MAX_GAP_SITE" -i sanitized_alignment.fasta -o filtered_sites.fasta
+                goalign clean seqs -c "$MAX_GAP_SEQ" -i filtered_sites.fasta -o filtered_seqs.fasta
+            else
+                clean_codon_gaps.py sanitized_alignment.fasta filtered_seqs.fasta "$MAX_GAP_SITE" "$MAX_GAP_SEQ"
+            fi
+            if [ ! -s filtered_seqs.fasta ]; then
+                echo "WARNING: No sequences left after gap filtering" >> alignment.log
+                : > msa.fasta
+            else
+                if grep -qE '^>OUTGRP(\$|[[:space:]])' filtered_seqs.fasta; then
+                    seqkit grep -p 'OUTGRP' filtered_seqs.fasta > og.fasta
+                    seqkit grep -v -p 'OUTGRP' filtered_seqs.fasta > rest.fasta
+                    cat og.fasta rest.fasta > filtered_og_first.fasta
+                else
+                    cp filtered_seqs.fasta filtered_og_first.fasta
+                fi
+                seqkit rmdup -P -s -w 0 < filtered_og_first.fasta > msa.fasta
+            fi
+
+            echo "--- Alignments Stats ---" >> alignment.log
+            seqkit stats sanitized_alignment.fasta msa.fasta >> alignment.log || true
+
+            # N-content warning (seqkit --base-content is percent 0-100)
+            seqkit fx2tab --name --base-content N msa.fasta | \
+                awk -F'\\t' '{n=\$2+0; if (n>20) print \$1 " has high N content (" \$2 "%)"}' >> alignment.log || true
+            NUM_SEQS_FLT=\$(grep -c "^>" msa.fasta || true)
+        fi
     fi
-
-    echo "--- Alignments Stats ---" >> alignment.log
-    seqkit stats sanitized_alignment.fasta msa.fasta >> alignment.log || true
-
-    # N-content warning (seqkit --base-content is percent 0-100)
-    seqkit fx2tab --name --base-content N msa.fasta | \
-        awk -F'\\t' '{n=\$2+0; if (n>20) print \$1 " has high N content (" \$2 "%)"}' >> alignment.log || true
-    NUM_SEQS_FLT=\$(grep -c "^>" msa.fasta || true)
     """
 }
 
