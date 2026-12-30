@@ -15,59 +15,59 @@
 // --- Global Parameters ---
 
 // Inputs/Outputs
-params.input            = ""
+params.input = ""
 
 // Databases & Tools
-params.db               = ""
-params.taxdump          = ""
+params.db = ""
+params.taxdump = ""
 
 // Pipeline Logic
-params.inputType        = "cds"                         // protein, cds, noncds
-params.speciesName      = ""                            // Override species name
-params.gencode          = 1
-params.maxHits          = 2000                          // Max tblastn hits per query
-params.minIdentSpecies  = 80                            // tblastn percent identity, species hits
-params.minCovSpecies    = 0.5                           // tblastn query coverage, species hits
-params.minIdentOutgroup = 70                            // tblastn percent identity, outgroup hit
-params.minCovOutgroup   = 0.5                           // tblastn query coverage, outgroup hit
-params.minSeqs          = 4                             // Min sequences to proceed
-params.minMuts          = 5                             // Min reconstructed mutations to derive a spectrum
-params.threads          = 1
-params.saveIntermeds    = false                         // Keep MSA scratch files in the task directory  
-params.help             = false                         // Show help message
-params.verbose          = false                         // Verbose output for debugging (parsing of protein sequences from multifasta)
+params.inputType = "cds" // protein, cds, noncds
+params.speciesName = "" // Override species name
+params.gencode = 1
+params.maxHits = 2000 // Max tblastn hits per query
+params.minIdentSpecies = 80 // tblastn percent identity, species hits
+params.minCovSpecies = 0.5 // tblastn query coverage, species hits
+params.minIdentOutgroup = 70 // tblastn percent identity, outgroup hit
+params.minCovOutgroup = 0.5 // tblastn query coverage, outgroup hit
+params.minSeqs = 4 // Min sequences to proceed
+params.minMuts = 5 // Min reconstructed mutations to derive a spectrum
+params.threads = 1
+params.saveIntermeds = false // Keep MSA scratch files in the task directory
+params.help = false // Show help message
+params.verbose = false // Verbose output for debugging (parsing of protein sequences from multifasta)
 
 // MSA & Tree
-params.outgroupId       = "OUTGRP"                      // Manually specify outgroup sequence ID for 'nucleotide' input
-params.aligned          = false                         // 'nucleotide' input can be pre-aligned
-params.msaMode          = "auto"                        // auto, macse (accurate codon alignment), mafft_macse (fast codon alignment), mafft
-params.maxGapSeq        = 0.5                           // Drop sequences with a larger gap fraction
-params.maxGapSite       = 0.5                           // Drop alignment columns with a larger gap fraction
-params.treefile         = ""                            // Provide pre-computed tree path to skip tree building
-params.model            = "GTR+FO+G4+I"                 // IQ-TREE Model
-params.modelAsr         = "GTR+FO+G4+I"                 // ASR Model
-params.treeShrink       = true                          // Prune long branches with TreeShrink
-params.treeShrinkQuantile = 0.1                         // TreeShrink branch-length quantile
-params.outgroupTopN     = 5                             // Keep OUTGRP when it is among this many longest branches
+params.outgroupId = "OUTGRP" // Manually specify outgroup sequence ID for 'nucleotide' input
+params.aligned = false // 'nucleotide' input can be pre-aligned
+params.msaMode = "auto" // auto, macse (accurate codon alignment), mafft_macse (fast codon alignment), mafft
+params.maxGapSeq = 0.5 // Drop sequences with a larger gap fraction
+params.maxGapSite = 0.5 // Drop alignment columns with a larger gap fraction
+params.treefile = "" // Provide pre-computed tree path to skip tree building
+params.model = "GTR+FO+G4+I" // IQ-TREE Model
+params.modelAsr = "GTR+FO+G4+I" // ASR Model
+params.treeShrink = true // Prune long branches with TreeShrink
+params.treeShrinkQuantile = 0.1 // TreeShrink branch-length quantile
+params.outgroupTopN = 5 // Keep OUTGRP when it is among this many longest branches
 
 // Mutation Extraction
-params.rateCutoff       = 0                             // 0 = no cutoff // TODO pass a list of rate categories
-params.proba            = true                          // Weight mutations by ancestral-state probability
-params.minProba         = 0.3                           // Minimum ancestral-state probability
-params.phyloCoef        = true                          // Downweight deep branches // TODO improve the coefficient
+params.rateCutoff = 0 // 0 = no cutoff // TODO pass a list of rate categories
+params.proba = true // Weight mutations by ancestral-state probability
+params.minProba = 0.3 // Minimum ancestral-state probability
+params.phyloCoef = true // Downweight deep branches // TODO improve the coefficient
 
 // Spectra Calculation
-params.plot             = true                          // Generate plots
+params.plot = true // Generate plots
 
 // Subsets of mutations to derive spectra for
-params.internalBranches = false                         // Also derive spectra for internal branches
-params.terminalBranches = false                         // Also derive spectra for terminal branches
-params.perBranch        = false                         // Also derive one spectrum per branch
+params.internalBranches = false // Also derive spectra for internal branches
+params.terminalBranches = false // Also derive spectra for terminal branches
+params.perBranch = false // Also derive one spectrum per branch
 
 // Type of spectra that will be aggregated to main output table 'spectra_total.tsv'. Can be 'syn', 'syn4f', 'nonsyn', 'all'
 // params.spectraType      = "syn"  // TODO implement
 // params.calc192          = true   // TODO implement
-params.minMuts192       = 16                            // Minimum observations per 192-class context
+params.minMuts192 = 16 // Minimum observations per 192-class context
 
 
 process PREPARE_TAXONOMY {
@@ -83,7 +83,7 @@ process PREPARE_TAXONOMY {
     export TAXONKIT_DB=${taxdump_dir}
 
     # derive the taxids for input species names, but also keep numeric taxids if they were provided directly
-    taxonkit name2taxid $species_list | awk -F'\t' -v OFS="\t" '\$1 ~ /^[0-9]+\$/ { \$2 = \$1 } { print }' > species_taxids.txt
+    taxonkit name2taxid ${species_list} | awk -F'\t' -v OFS="\t" '\$1 ~ /^[0-9]+\$/ { \$2 = \$1 } { print }' > species_taxids.txt
 
     if [ ! -s species_taxids.txt ]; then
         : > lineages.txt
@@ -154,10 +154,10 @@ process PREPARE_TAXONOMY {
 }
 
 process TBLASTN {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
-    
+
     input:
     tuple val(id), val(species_name), val(sequence)
     val db_path
@@ -169,16 +169,16 @@ process TBLASTN {
     tuple val(id), path("blast_species.tsv"), path("blast_outgroup.tsv")
 
     script:
-    outfmt="6 saccver pident length qlen gapopen sstart send evalue bitscore sframe"
+    outfmt = "6 saccver pident length qlen gapopen sstart send evalue bitscore sframe"
     """
     # Save query
     echo ">${id}" > query.fa
     echo "${sequence}" >> query.fa
 
     # extract species and family taxids for the given species name from parsed_taxonomy
-    awk -F'\t' -v OFS="\t" -v name="$species_name" '
+    awk -F'\t' -v OFS="\t" -v name="${species_name}" '
         \$1 == name {print}
-    ' $parsed_taxonomy > matched_species.txt
+    ' ${parsed_taxonomy} > matched_species.txt
 
     if [ ! -s matched_species.txt ]; then
         echo "No matching species found in taxonomy for ${species_name}. Break execution of blast."
@@ -196,7 +196,7 @@ process TBLASTN {
             -max_target_seqs ${max_target_seqs} \
             -evalue 0.0001 -num_threads ${task.cpus} \
             -taxidlist species_taxids.txt -no_taxid_expansion \
-            -outfmt "$outfmt" \
+            -outfmt "${outfmt}" \
             -out blast_species.tsv || touch blast_species.tsv
     else
         echo "No species taxids found. Skipping Species BLAST."
@@ -211,7 +211,7 @@ process TBLASTN {
             -max_target_seqs 10 \
             -evalue 0.0001 -num_threads ${task.cpus} \
             -taxidlist family_taxids.txt -no_taxid_expansion \
-            -outfmt "$outfmt" \
+            -outfmt "${outfmt}" \
             -out blast_outgroup.tsv || touch blast_outgroup.tsv
     else
         echo "No relative taxids found. Skipping Outgroup BLAST."
@@ -221,7 +221,7 @@ process TBLASTN {
 }
 
 process FILTER_AND_EXPORT {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
 
@@ -235,7 +235,7 @@ process FILTER_AND_EXPORT {
 
     script:
     """
-    filter_blast.py "$records_species" "$records_relatives" extract_coords.txt \
+    filter_blast.py "${records_species}" "${records_relatives}" extract_coords.txt \
         --min-ident-species ${params.minIdentSpecies} \
         --min-cov-species ${params.minCovSpecies} \
         --min-ident-outgroup ${params.minIdentOutgroup} \
@@ -257,7 +257,7 @@ process FILTER_AND_EXPORT {
 }
 
 process ENCODE_AND_RMDUP {
-    tag "$id"
+    tag "${id}"
     errorStrategy 'ignore'
 
     input:
@@ -269,7 +269,7 @@ process ENCODE_AND_RMDUP {
     script:
     """
     # Uppercase so MSA, IQ-TREE and pymutspec see consistent DNA letters
-    seqkit seq -u -w 0 "$sequences" > sequences_upper.fasta
+    seqkit seq -u -w 0 "${sequences}" > sequences_upper.fasta
     seqkit replace -p .+ -r "seq_{nr}" -w 0 < sequences_upper.fasta > encoded_raw.fasta
 
     if [ -z "${OUTGRP_ID}" ]; then
@@ -312,7 +312,7 @@ process ENCODE_AND_RMDUP {
 }
 
 process MSA {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
 
@@ -326,10 +326,10 @@ process MSA {
 
     script:
     // THRESHOLDS
-    LARGE_DATA_CUTOFF=50    // Switch to Big Data workflow if seqs > this
-    MIN_SEQ_LEN=100          // Pre-filter: remove sequences shorter than 100bp
-    MAX_GAP_SEQ=params.maxGapSeq
-    MAX_GAP_SITE=params.maxGapSite
+    LARGE_DATA_CUTOFF = 50 // Switch to Big Data workflow if seqs > this
+    MIN_SEQ_LEN = 100 // Pre-filter: remove sequences shorter than 100bp
+    MAX_GAP_SEQ = params.maxGapSeq
+    MAX_GAP_SITE = params.maxGapSite
 
     """
     SAVE_INTERMEDS=${params.saveIntermeds}
@@ -348,12 +348,12 @@ process MSA {
     echo "--- STARTING MSA ---" > alignment.log
     echo "[0/5] Pre-filtering short sequences (<${MIN_SEQ_LEN}bp)..." >> alignment.log
     # Keep OUTGRP even if it is shorter than the length cutoff
-    if grep -qE '^>OUTGRP(\$|[[:space:]])' "$sequences"; then
-        seqkit grep -r -p '^OUTGRP\$' "$sequences" > og_keep.fasta
-        seqkit grep -r -v -p '^OUTGRP\$' "$sequences" | seqkit seq -m $MIN_SEQ_LEN -g > input_clean_no_og.fasta
+    if grep -qE '^>OUTGRP(\$|[[:space:]])' "${sequences}"; then
+        seqkit grep -r -p '^OUTGRP\$' "${sequences}" > og_keep.fasta
+        seqkit grep -r -v -p '^OUTGRP\$' "${sequences}" | seqkit seq -m ${MIN_SEQ_LEN} -g > input_clean_no_og.fasta
         cat og_keep.fasta input_clean_no_og.fasta > input_clean.fasta
     else
-        seqkit seq -m $MIN_SEQ_LEN -g "$sequences" > input_clean.fasta
+        seqkit seq -m ${MIN_SEQ_LEN} -g "${sequences}" > input_clean.fasta
     fi
     SEQ_COUNT=\$(grep -c "^>" input_clean.fasta || true)
     echo "Sequences remaining: \$SEQ_COUNT" >> alignment.log
@@ -364,32 +364,32 @@ process MSA {
         : > msa.fasta
     else
         # MSA Mode Selection
-        if [ "$msa_mode" = "auto" ]; then
-            if [ "\$SEQ_COUNT" -gt "$LARGE_DATA_CUTOFF" ]; then
+        if [ "${msa_mode}" = "auto" ]; then
+            if [ "\$SEQ_COUNT" -gt "${LARGE_DATA_CUTOFF}" ]; then
                 msa_mode_sh="mafft_macse"
             else
                 msa_mode_sh="macse"
             fi
         else
-            msa_mode_sh="$msa_mode"
+            msa_mode_sh="${msa_mode}"
         fi
 
         # ALIGNMENT
         if [ "\$msa_mode_sh" = "mafft_macse" ]; then
             # Big Data Strategy (Trim -> MacseRepair -> Mafft -> MacseBackTrans)
             macse -prog trimNonHomologousFragments \
-                -seq input_clean.fasta -gc_def "$gencode" \
+                -seq input_clean.fasta -gc_def "${gencode}" \
                 -out_NT 1_trimmed.fasta
 
             macse -prog alignSequences \
-                -seq 1_trimmed.fasta -gc_def "$gencode" \
+                -seq 1_trimmed.fasta -gc_def "${gencode}" \
                 -out_NT 2_repaired.fasta \
                 -max_refine_iter 0 -local_realign_init 0
 
             sed 's/-//g' 2_repaired.fasta > 3_ungapped.fasta
 
             macse -prog translateNT2AA \
-                -seq 3_ungapped.fasta -gc_def "$gencode" \
+                -seq 3_ungapped.fasta -gc_def "${gencode}" \
                 -out_AA 4_protein.faa
 
             mafft --thread "${task.cpus}" --auto --quiet 4_protein.faa > 5_aligned_protein.faa
@@ -401,7 +401,7 @@ process MSA {
         elif [ "\$msa_mode_sh" = "macse" ]; then
             # Pure MACSE
             macse -prog alignSequences \
-                -seq input_clean.fasta -gc_def "$gencode" \
+                -seq input_clean.fasta -gc_def "${gencode}" \
                 -out_NT raw_alignment.fasta \
                 -out_AA raw_alignment_AA.fasta
         
@@ -417,7 +417,7 @@ process MSA {
             if [ "\$msa_mode_sh" != "mafft" ]; then
                 macse -prog exportAlignment \
                     -align raw_alignment.fasta \
-                    -gc_def "$gencode" \
+                    -gc_def "${gencode}" \
                     -ambi_OFF \
                     -codonForInternalStop "NNN" -codonForFinalStop "---" \
                     -codonForInternalFS "NNN" -codonForExternalFS "---" \
@@ -432,10 +432,10 @@ process MSA {
             # For codon alignments, drop whole codon columns so the reading frame is preserved.
             # For nucleotide (mafft) alignments, per-site gap cleaning is fine.
             if [ "\$msa_mode_sh" = "mafft" ]; then
-                goalign clean sites -c "$MAX_GAP_SITE" -i sanitized_alignment.fasta -o filtered_sites.fasta
-                goalign clean seqs -c "$MAX_GAP_SEQ" -i filtered_sites.fasta -o filtered_seqs.fasta
+                goalign clean sites -c "${MAX_GAP_SITE}" -i sanitized_alignment.fasta -o filtered_sites.fasta
+                goalign clean seqs -c "${MAX_GAP_SEQ}" -i filtered_sites.fasta -o filtered_seqs.fasta
             else
-                clean_codon_gaps.py sanitized_alignment.fasta filtered_seqs.fasta "$MAX_GAP_SITE" "$MAX_GAP_SEQ"
+                clean_codon_gaps.py sanitized_alignment.fasta filtered_seqs.fasta "${MAX_GAP_SITE}" "${MAX_GAP_SEQ}"
             fi
             if [ ! -s filtered_seqs.fasta ]; then
                 echo "WARNING: No sequences left after gap filtering" >> alignment.log
@@ -465,10 +465,10 @@ process MSA {
 
 
 process BUILD_TREE {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
-    
+
     input:
     tuple val(id), path(sequences)
     val model
@@ -478,26 +478,26 @@ process BUILD_TREE {
     tuple val(id), path("msa_filtered.fasta"), path("tree_rerooted.nwk")
 
     script:
-    QUANTILE=params.treeShrinkQuantile
-    OUTGROUP_TOP_N=params.outgroupTopN
+    QUANTILE = params.treeShrinkQuantile
+    OUTGROUP_TOP_N = params.outgroupTopN
     """
     echo "Building tree"
     # TODO add bootstrap support
     # TODO check modelfinder work
-    iqtree2 -s $sequences -m $model -nt $task.cpus --prefix ml
+    iqtree2 -s ${sequences} -m ${model} -nt ${task.cpus} --prefix ml
 
     # Set OUTGRP_PARAM to "-x OUTGRP" if outgroup is present, else empty string
-    if grep -q '^>OUTGRP' "$sequences"; then
+    if grep -q '^>OUTGRP' "${sequences}"; then
         OUTGRP_PARAM="-x OUTGRP"
     else
         OUTGRP_PARAM=""
     fi
 
-    nseq=\$(grep -c '^>' $sequences || true)
-    if [ $run_treeshrink = true ] && [ \$nseq -gt 10 ]; then
+    nseq=\$(grep -c '^>' ${sequences} || true)
+    if [ ${run_treeshrink} = true ] && [ \$nseq -gt 10 ]; then
         # TreeShrink can abort on its own (for example a zero bandwidth on equal branches).
         # Keep the IQ-TREE tree so this gene is not dropped.
-        if run_treeshrink.py -t ml.treefile -O treeshrink -o . -q $QUANTILE \$OUTGRP_PARAM \
+        if run_treeshrink.py -t ml.treefile -O treeshrink -o . -q ${QUANTILE} \$OUTGRP_PARAM \
             && [ -s treeshrink.treefile ]; then
             mv treeshrink.treefile treeshrink.nwk
         else
@@ -516,7 +516,7 @@ process BUILD_TREE {
         
         # Prune bad outgroup if needed (simple heuristic: if branch to OUTGRP has not so large length)
         # TODO scale this rank with tree size, for example min(outgroupTopN, nseq/20)
-        head -n $OUTGROUP_TOP_N branches.txt.sorted > branches.txt.top5
+        head -n ${OUTGROUP_TOP_N} branches.txt.sorted > branches.txt.top5
         if grep -qw OUTGRP branches.txt.top5; then
             nw_reroot -l treeshrink.nwk OUTGRP > tree_rerooted.nwk
         else
@@ -529,18 +529,18 @@ process BUILD_TREE {
 
     # drop sequences not present in the tree
     nw_labels -I tree_rerooted.nwk  > leaves.txt
-    seqkit grep -f leaves.txt -w 0 $sequences > msa_filtered.fasta
-    seqkit stats $sequences msa_filtered.fasta # sanity check
+    seqkit grep -f leaves.txt -w 0 ${sequences} > msa_filtered.fasta
+    seqkit stats ${sequences} msa_filtered.fasta # sanity check
     """
 }
 
 process INCLUDE_USER_TREE {
-    tag "$id"
+    tag "${id}"
     errorStrategy 'ignore'
 
     input:
     tuple val(id), path(sequences)
-    path treefile 
+    path treefile
 
     output:
     tuple val(id), path("msa_filtered.fasta"), path(treefile)
@@ -548,13 +548,13 @@ process INCLUDE_USER_TREE {
     script:
     """
     # drop sequences not present in the tree
-    nw_labels -I "$treefile"  > leaves.txt
-    seqkit grep -f leaves.txt -w 0 $sequences > msa_filtered.fasta
+    nw_labels -I "${treefile}"  > leaves.txt
+    seqkit grep -f leaves.txt -w 0 ${sequences} > msa_filtered.fasta
     """
 }
 
 process ASR {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
 
@@ -567,7 +567,7 @@ process ASR {
 
     script:
     """
-    iqtree2 -te $tree -s $sequences -m $model -asr -nt $task.cpus --prefix asr --rate
+    iqtree2 -te ${tree} -s ${sequences} -m ${model} -asr -nt ${task.cpus} --prefix asr --rate
     mv asr.rate rates.tsv
 
     if grep -q OUTGRP asr.treefile; then
@@ -582,7 +582,7 @@ process ASR {
 }
 
 process DRAW_TREE {
-    tag "$id"
+    tag "${id}"
 
     input:
     tuple val(id), path(tree), path(nodes_mapping)
@@ -592,10 +592,10 @@ process DRAW_TREE {
 
     script:
     """
-    cut -f2 "$nodes_mapping" | sed 's/[^A-Za-z0-9_]/_/g' | cut -c 1-20 > cleaned_headers.txt
-    paste <(cut -f1 "$nodes_mapping") cleaned_headers.txt > nodes_mapping_cleaned.txt
+    cut -f2 "${nodes_mapping}" | sed 's/[^A-Za-z0-9_]/_/g' | cut -c 1-20 > cleaned_headers.txt
+    paste <(cut -f1 "${nodes_mapping}") cleaned_headers.txt > nodes_mapping_cleaned.txt
     
-    nw_rename $tree nodes_mapping_cleaned.txt > tree_renamed.nwk
+    nw_rename ${tree} nodes_mapping_cleaned.txt > tree_renamed.nwk
     nw_display -s -b 'visibility:hidden' -i 'visibility:hidden' tree_renamed.nwk > tree.svg
     
     # Convert SVG -> PNG
@@ -611,7 +611,7 @@ except Exception as e:
 }
 
 process MUT_EXTRACTION {
-    tag "$id"
+    tag "${id}"
     cpus params.threads
     errorStrategy 'ignore'
 
@@ -620,33 +620,33 @@ process MUT_EXTRACTION {
     val gencode
     val proba_arg
     val uncertainty_coef
-    val cons_cat_cutoff 
+    val cons_cat_cutoff
 
     output:
     tuple val(id), path("observed_mutations.tsv"), path("expected_freqs.tsv"), emit: mutations
     // tuple val(id), path(sequences), path(tree), path("mut_extraction.log")
     tuple val(id), path("mut_extraction.log"), emit: logs
-    // path "expected_mutations.tsv.gz"
 
     script:
+    // path "expected_mutations.tsv.gz"
     """
     # --threads ${task.cpus}
-    ARGS="--gencode $gencode --no-mutspec --outdir mout --syn --syn4f --nonsyn"
-    if [ $cons_cat_cutoff -gt 0 ]; then
-        ARGS="\$ARGS --rates $rates --cat-cutoff $cons_cat_cutoff"
+    ARGS="--gencode ${gencode} --no-mutspec --outdir mout --syn --syn4f --nonsyn"
+    if [ ${cons_cat_cutoff} -gt 0 ]; then
+        ARGS="\$ARGS --rates ${rates} --cat-cutoff ${cons_cat_cutoff}"
     fi
-    if [ $proba_arg = "true" ]; then
+    if [ ${proba_arg} = "true" ]; then
         ARGS="\$ARGS --proba --pcutoff ${params.minProba}"
     fi
-    if [ $uncertainty_coef = "true" ]; then
+    if [ ${uncertainty_coef} = "true" ]; then
         ARGS="\$ARGS --phylocoef"
     else
         ARGS="\$ARGS --no-phylocoef"
     fi
 
-    alignment2iqtree_states.py $sequences terminal_states.state
+    alignment2iqtree_states.py ${sequences} terminal_states.state
 
-    collect_mutations.py --tree $tree --states terminal_states.state --states $internal_states \
+    collect_mutations.py --tree ${tree} --states terminal_states.state --states ${internal_states} \
         \$ARGS 
 
     mv mout/* .
@@ -659,7 +659,7 @@ process MUT_EXTRACTION {
 }
 
 process DERIVE_SPECTRA {
-    tag "$id"
+    tag "${id}"
     errorStrategy 'ignore'
 
     input:
@@ -677,17 +677,17 @@ process DERIVE_SPECTRA {
 
     script:
     """
-    nmuts=`cat $obs_muts | wc -l`
+    nmuts=`cat ${obs_muts} | wc -l`
     if [ \$nmuts -lt 2 ]; then
         echo "ERROR: There are no reconstructed mutations." >&2
         exit 1
     fi
 
     ARGS="--exclude OUTGRP,ROOT --mnum192 ${params.minMuts192} --syn --syn4f --all --nonsyn"
-    if [ "$plot" = "true" ]; then
+    if [ "${plot}" = "true" ]; then
         ARGS="\$ARGS --plot -x png"
     fi
-    if [ "$proba_arg" = "true" ]; then
+    if [ "${proba_arg}" = "true" ]; then
         ARGS="\$ARGS -p --proba_cutoff ${params.minProba}"
     fi
 
@@ -695,7 +695,7 @@ process DERIVE_SPECTRA {
     # TODO fix error "After filtration observed 0 mutations" 36__K10914
     
     # Main Calculation
-    calculate_mutspec.py -b $obs_muts -e $exp_freqs -o . \$ARGS
+    calculate_mutspec.py -b ${obs_muts} -e ${exp_freqs} -o . \$ARGS
     
     if [ ! -f ms12syn.tsv ]; then
         echo "ERROR: Synonymous spectrum was not written." >&2
@@ -703,24 +703,25 @@ process DERIVE_SPECTRA {
     fi
 
     # Internal
-    if [ "$internal" = "true" ]; then
-        calculate_mutspec.py -b $obs_muts -e $exp_freqs -o . \$ARGS --subset internal
+    if [ "${internal}" = "true" ]; then
+        calculate_mutspec.py -b ${obs_muts} -e ${exp_freqs} -o . \$ARGS --subset internal
         # Cleanup
         if [ -f mean_expexted_mutations_internal.tsv ]; then rm mean_expexted_mutations_internal.tsv; fi
     fi
     
     # Terminal
-    if [ "$terminal" = "true" ]; then
-        calculate_mutspec.py -b $obs_muts -e $exp_freqs -o . \$ARGS --subset terminal
+    if [ "${terminal}" = "true" ]; then
+        calculate_mutspec.py -b ${obs_muts} -e ${exp_freqs} -o . \$ARGS --subset terminal
         if [ -f mean_expexted_mutations_terminal.tsv ]; then rm mean_expexted_mutations_terminal.tsv; fi
     fi
     
     # Branch Spectra
-    if [ "$branch_spectra" = "true" ]; then
-        calculate_mutspec.py -b $obs_muts -e $exp_freqs -o . \$ARGS --branches
+    if [ "${branch_spectra}" = "true" ]; then
+        calculate_mutspec.py -b ${obs_muts} -e ${exp_freqs} -o . \$ARGS --branches
     fi
      
-    # add column $id to output tsv file
+    # add column ${id} to output tsv file 
+    # TODO replace by awk
     python3 -c "
 import pandas as pd
 df = pd.read_csv('ms12syn.tsv', sep='\\t')
@@ -741,95 +742,102 @@ process CHECK_INPUT_TYPE {
 
     script:
     """
-    TYPE=\$(seqkit seq -u "$fasta" | seqkit stats -T | tail -1 | cut -f3) 
+    TYPE=\$(seqkit seq -u "${fasta}" | seqkit stats -T | tail -1 | cut -f3) 
     """
 }
 
 process WRITE_README {
     output:
-    path("readme.txt")
+    path "readme.txt"
 
     script:
-"""
-cat > readme.txt <<- EOM
-Output structure:
+    """
+    cat > readme.txt <<- EOM
+    Output structure:
 
-TODO update after all changes
+    TODO update after all changes
 
-outputDir
-├── parsed_id_name
-│   ├── encoded_headers.txt             # Mapping of encoded headers to original headers
-│   ├── expected_freqs.tsv              # 
-│   ├── images
-│   │   ├── ms12all.png
-│   │   ├── ms12ff.png
-│   │   ├── ms12nonsyn.png
-│   │   ├── ms12syn.png
-│   │   ├── ms192all.png
-│   │   ├── ms192ff.png
-│   │   ├── ms192syn.png
-│   │   ├── tree.png
-│   │   └── tree.svg
-│   ├── iqtree_anc.state
-│   ├── mean_expexted_mutations.tsv
-│   ├── ms12all.tsv
-│   ├── ms12ff.tsv
-│   ├── ms12nonsyn.tsv
-│   ├── ms12syn.tsv
-│   ├── ms192all.tsv
-│   ├── ms192ff.tsv
-│   ├── ms192syn.tsv
-│   ├── msa_filtered.fasta
-│   ├── mut_extraction.log
-│   ├── observed_mutations.tsv
-│   ├── rates.tsv
-│   ├── seqs_unique.fasta
-│   └── tree.nwk
-├── readme.txt
-└── spectra_total.tsv
+    outputDir
+    ├── parsed_id_name
+    │   ├── encoded_headers.txt             # Mapping of encoded headers to original headers
+    │   ├── expected_freqs.tsv              # 
+    │   ├── images
+    │   │   ├── ms12all.png
+    │   │   ├── ms12ff.png
+    │   │   ├── ms12nonsyn.png
+    │   │   ├── ms12syn.png
+    │   │   ├── ms192all.png
+    │   │   ├── ms192ff.png
+    │   │   ├── ms192syn.png
+    │   │   ├── tree.png
+    │   │   └── tree.svg
+    │   ├── iqtree_anc.state
+    │   ├── mean_expexted_mutations.tsv
+    │   ├── ms12all.tsv
+    │   ├── ms12ff.tsv
+    │   ├── ms12nonsyn.tsv
+    │   ├── ms12syn.tsv
+    │   ├── ms192all.tsv
+    │   ├── ms192ff.tsv
+    │   ├── ms192syn.tsv
+    │   ├── msa_filtered.fasta
+    │   ├── mut_extraction.log
+    │   ├── observed_mutations.tsv
+    │   ├── rates.tsv
+    │   ├── seqs_unique.fasta
+    │   └── tree.nwk
+    ├── readme.txt
+    └── spectra_total.tsv
 
-EOM
-"""
+    EOM
+    """
 }
 
 // Helper: Check dependencies
-boolean commandExists(String command) {
+def commandExists(command: String) -> Boolean {
     def proc = ["bash", "-c", "command -v ${command}"].execute()
     proc.waitFor()
     return proc.exitValue() == 0
 }
 
-boolean fastaHasOutgroup(path, outgroupId) {
+def fastaHasOutgroup(path, outgroupId) -> Boolean {
     // Case-sensitive, and the same three checks as match_outgroup.py:
     // record id, then a header token, then a substring.
-    if (!outgroupId) return false
+    if (!outgroupId) {
+        return false
+    }
     def og = outgroupId.toString()
     def found = false
-    path.text.split('\n').each { line ->
-        if (found) return
-        if (line.startsWith('>')) {
-            def header = line.substring(1)
-            def parts = header.tokenize()
-            def hid = parts ? parts[0] : ""
-            if (hid == og) {
-                found = true
-                return
+    path.text
+        .split('\n')
+        .each { line ->
+            if (found) {
+                return null
             }
-            def toks = header.replace('|', ' ').replace(';', ' ').replace(':', ' ').tokenize()
-            if (toks.any { it == og }) {
-                found = true
-                return
-            }
-            if (header.contains(og)) {
-                found = true
+            if (line.startsWith('>')) {
+                def header = line.substring(1)
+                def parts = header.tokenize()
+                def hid = parts ? parts[0] : ""
+                if (hid == og) {
+                    found = true
+                    return null
+                }
+                def toks = header.replace('|', ' ').replace(';', ' ').replace(':', ' ').tokenize()
+                if (toks.any { it == og }) {
+                    found = true
+                    return null
+                }
+                if (header.contains(og)) {
+                    found = true
+                }
             }
         }
-    }
     return found
 }
 
-def printHelpMessage(String version, params) {
-    println """
+def printHelpMessage(version: String, params) {
+    println(
+        """
 N E M U   P I P E L I N E  ${version}
 ================================
 A comprehensive pipeline for accurate reconstruction of neutral mutation spectra from evolutionary data.
@@ -905,26 +913,28 @@ Options for Mutation Spectra Derivation:
     --perBranch BOOL        Also derive one spectrum per branch (default: ${params.perBranch})
     --minMuts192 NUM        Minimum observations for each 192-class context (default: ${params.minMuts192})
 """.stripIndent()
+    )
 }
 
 // --inputType is one of protein, cds, noncds. Older spellings are rejected
 // here so the rest of the workflow compares a single name.
 def resolveInputType(raw) {
     def aliases = [
-        'prot'                 : 'protein',
-        'CDS'                  : 'cds',
-        'nucleotide_coding'    : 'cds',
-        'NONCDS'               : 'noncds',
-        'nucleotide_noncoding' : 'noncds',
+        'prot': 'protein',
+        'CDS': 'cds',
+        'nucleotide_coding': 'cds',
+        'NONCDS': 'noncds',
+        'nucleotide_noncoding': 'noncds',
     ]
     if (raw in ['protein', 'cds', 'noncds']) {
         return raw
     }
     def replacement = aliases[raw]
     if (replacement) {
-        log.error "Input type '${raw}' is no longer accepted. Use '${replacement}'."
-    } else {
-        log.error "Invalid input type '${raw}'. Set --inputType to 'protein', 'cds', or 'noncds'."
+        log.error("Input type '${raw}' is no longer accepted. Use '${replacement}'.")
+    }
+    else {
+        log.error("Invalid input type '${raw}'. Set --inputType to 'protein', 'cds', or 'noncds'.")
     }
     System.exit(1)
 }
@@ -941,7 +951,7 @@ def checkThresholds(params) {
     fraction.each { name, value ->
         def number = value.toString().toDouble()
         if (number < 0 || number > 1) {
-            log.error "--${name} must be between 0 and 1 (got ${value})."
+            log.error("--${name} must be between 0 and 1 (got ${value}).")
             System.exit(1)
         }
     }
@@ -952,7 +962,7 @@ def checkThresholds(params) {
     percent.each { name, value ->
         def number = value.toString().toDouble()
         if (number < 0 || number > 100) {
-            log.error "--${name} is a percent and must be between 0 and 100 (got ${value})."
+            log.error("--${name} is a percent and must be between 0 and 100 (got ${value}).")
             System.exit(1)
         }
     }
@@ -964,7 +974,7 @@ def checkThresholds(params) {
     counts.each { name, value ->
         def number = value.toString().toDouble()
         if (number < 1 || number != Math.rint(number)) {
-            log.error "--${name} must be an integer of at least 1 (got ${value})."
+            log.error("--${name} must be an integer of at least 1 (got ${value}).")
             System.exit(1)
         }
     }
@@ -995,8 +1005,10 @@ workflow nemuCore {
 
     // Filter Low Count
     seq_num_verified_ch = ENCODE_AND_RMDUP.out.filter { id, _seq, _enc_head, num_seqs ->
-        if (num_seqs.toInteger() >= min_seqs) return true
-        log.warn "SKIPPING ${id}: Count ${num_seqs} < ${min_seqs} (after ENCODE_AND_RMDUP)"
+        if (num_seqs.toInteger() >= min_seqs) {
+            return true
+        }
+        log.warn("SKIPPING ${id}: Count ${num_seqs} < ${min_seqs} (after ENCODE_AND_RMDUP)")
         return false
     }
 
@@ -1004,38 +1016,50 @@ workflow nemuCore {
         msa_num_verified_ch = seq_num_verified_ch.map { id, fasta, _enc_head, _num_seqs ->
             [id, fasta]
         }
-    } else {
+    }
+    else {
         MSA(seq_num_verified_ch, gencode, msa_mode)
 
-        msa_num_verified_ch = MSA.out.filter { id, _seq, _msa_log, num_seqs ->
-            if (num_seqs.toInteger() >= min_seqs) return true
-            log.warn "SKIPPING ${id}: Count after MSA ${num_seqs} < ${min_seqs} (after MSA)"
-            return false
-        }.map { id, fasta, _msa_log, _num_seqs -> [id, fasta] }
+        msa_num_verified_ch = MSA.out
+            .filter { id, _seq, _msa_log, num_seqs ->
+                if (num_seqs.toInteger() >= min_seqs) {
+                    return true
+                }
+                log.warn("SKIPPING ${id}: Count after MSA ${num_seqs} < ${min_seqs} (after MSA)")
+                return false
+            }
+            .map { id, fasta, _msa_log, _num_seqs -> [id, fasta] }
     }
 
     // Build or use user-provided tree
     if (treefile && treefile != "") {
         if (file(treefile).exists()) {
-            log.info "Using user-provided tree file: ${treefile}"
+            log.info("Using user-provided tree file: ${treefile}")
             tree_ch = INCLUDE_USER_TREE(msa_num_verified_ch, treefile)
-        } else {
-            log.warn "User-provided tree file '${treefile}' does not exist. Ignoring and building tree de novo."
+        }
+        else {
+            log.warn("User-provided tree file '${treefile}' does not exist. Ignoring and building tree de novo.")
             tree_ch = BUILD_TREE(msa_num_verified_ch, model, run_treeshrink)
         }
-    } else {
+    }
+    else {
         tree_ch = BUILD_TREE(msa_num_verified_ch, model, run_treeshrink)
     }
 
     ASR(tree_ch, model_asr)
 
     // make channel with tree from ASR and nodes mapping from ENCODE_AND_RMDUP for drawing
-    just_tree_ch = ASR.out.map { id, _seq, tree, _anc_state, _rates -> [id, tree] }
-                          .join(seq_num_verified_ch.map { id, _seq, enc_head, _num_seqs -> [id, enc_head] })
+    just_tree_ch = ASR.out
+        .map { id, _seq, tree, _anc_state, _rates -> [id, tree] }
+        .join(seq_num_verified_ch.map { id, _seq, enc_head, _num_seqs -> [id, enc_head] })
     DRAW_TREE(just_tree_ch)
 
-    MUT_EXTRACTION(ASR.out, 
-        gencode, proba_arg, uncertainty_coef,
+    MUT_EXTRACTION(
+
+        ASR.out,
+        gencode,
+        proba_arg,
+        uncertainty_coef,
         cons_cat_cutoff,
     )
 
@@ -1049,9 +1073,10 @@ workflow nemuCore {
             return true
         }
         if (nmuts > 0) {
-            log.warn "SKIPPING ${id}: Only ${nmuts} mutations reconstructed (minMuts=${params.minMuts}). (after MUT_EXTRACTION)"
-        } else {
-            log.warn "SKIPPING ${id}: No mutations reconstructed. (after MUT_EXTRACTION)"
+            log.warn("SKIPPING ${id}: Only ${nmuts} mutations reconstructed (minMuts=${params.minMuts}). (after MUT_EXTRACTION)")
+        }
+        else {
+            log.warn("SKIPPING ${id}: No mutations reconstructed. (after MUT_EXTRACTION)")
         }
         return false
     }
@@ -1084,13 +1109,15 @@ workflow blastHead {
         .filter { record ->
             def seq = record.seqString.toUpperCase()
             if (seq.length() < 30) {
-                log.warn "SKIPPING ${record.id}: Sequence too short (${seq.length()}). (in blastHead)"
+                log.warn("SKIPPING ${record.id}: Sequence too short (${seq.length()}). (in blastHead)")
                 return false
             }
-            if (seq =~ /[EFILPQZ]/) return true
+            if (seq =~ /[EFILPQZ]/) {
+                return true
+            }
             def dna_count = seq.count('A') + seq.count('C') + seq.count('G') + seq.count('T') + seq.count('N')
             if ((dna_count / seq.length()) > 0.95) {
-                log.warn "SKIPPING ${record.id}: Looks like DNA. (in blastHead)"
+                log.warn("SKIPPING ${record.id}: Looks like DNA. (in blastHead)")
                 return false
             }
             return true
@@ -1105,15 +1132,17 @@ workflow blastHead {
                 def sp_match = record.header =~ /\[([^\]]+)\]/
                 if (sp_match) {
                     species = sp_match[0][1]
-                } else {
-                    log.warn "SKIPPING ${record.id}: Species name not found in header. It must be provided in square brackets [Species name]. (in blastHead)"
+                }
+                else {
+                    log.warn("SKIPPING ${record.id}: Species name not found in header. It must be provided in square brackets [Species name]. (in blastHead)")
                     species = "unknown_species"
                 }
             }
             def species_cleaned = species.replaceAll(/[^a-zA-Z0-9\_\-]/, '_')
             def unique_id = "${count}__${clean_original_id}__${species_cleaned}"
             [unique_id, species, record.seqString]
-        }.filter { _id, species, _seq ->
+        }
+        .filter { _id, species, _seq ->
             return species != "unknown_species"
         }
 
@@ -1124,32 +1153,41 @@ workflow blastHead {
         }
     }
 
-    species_lst = raw_sequences.map { _id, species, _seq -> [species] }
-        .unique().flatten().collectFile(name: 'species_lst.txt', newLine: true, sort: true)
-    
+    species_lst = raw_sequences
+        .map { _id, species, _seq -> [species] }
+        .unique()
+        .flatten()
+        .collectFile(name: 'species_lst.txt', newLine: true, sort: true)
+
     if (params.verbose) {
-    species_lst.subscribe { file ->
-            println "Parsed species names are saved to file: $file\n\n"
+        species_lst.subscribe { file ->
+            println("Parsed species names are saved to file: ${file}\n\n")
             // println "File content is:\n${file.text}"
         }
     }
-            
+
     PREPARE_TAXONOMY(species_lst, taxdump)
     parsed_taxonomy = PREPARE_TAXONOMY.out.first()
 
     TBLASTN(raw_sequences, db, parsed_taxonomy, gencode, max_target_seqs)
     records = TBLASTN.out.filter { id, rec_sp, _rec_rel ->
-        if (rec_sp.size() > 0) return true
-        log.warn "SKIPPING ${id}: Species records not found. (after TBLASTN)"
+        if (rec_sp.size() > 0) {
+            return true
+        }
+        log.warn("SKIPPING ${id}: Species records not found. (after TBLASTN)")
         return false
     }
     FILTER_AND_EXPORT(records, db)
-    
+
     // Filter missing sequences
     fasta = FILTER_AND_EXPORT.out.seqs.filter { id, fasta, outgrp_id ->
-        if (outgrp_id == '') log.warn "Outgroup not found for ${id}. Continue anyway."
-        if (fasta != null && fasta.size() > 0) return true
-        log.warn "SKIPPING ${id}: No sequences found. (after FILTER_AND_EXPORT)"
+        if (outgrp_id == '') {
+            log.warn("Outgroup not found for ${id}. Continue anyway.")
+        }
+        if (fasta != null && fasta.size() > 0) {
+            return true
+        }
+        log.warn("SKIPPING ${id}: No sequences found. (after FILTER_AND_EXPORT)")
         return false
     }
 
@@ -1159,8 +1197,9 @@ workflow blastHead {
 }
 
 workflow {
+
     main:
-    NEMU_VERSION="2.0.0"
+    NEMU_VERSION = "2.0.0"
 
     // help message
     if (params.help) {
@@ -1172,21 +1211,20 @@ workflow {
     checkThresholds(params)
 
     // Dependency Checks
-    def reqs = ["seqkit", "taxonkit", "tblastn", "blastdbcmd", "mafft", "macse",
-                "goalign", "python3", "java", "run_treeshrink.py", 
-                "nw_reroot", "nw_distance", "nw_prune", "iqtree2", "jq",
-                "collect_mutations.py", "calculate_mutspec.py"]
-    
+    def reqs = ["seqkit", "taxonkit", "tblastn", "blastdbcmd", "mafft", "macse", "goalign", "python3", "java", "run_treeshrink.py", "nw_reroot", "nw_distance", "nw_prune", "iqtree2", "jq", "collect_mutations.py", "calculate_mutspec.py"]
+
     reqs.each { dep ->
         if (!commandExists(dep)) {
-            log.error "Required dependency '${dep}' not found in PATH."
+            log.error("Required dependency '${dep}' not found in PATH.")
             System.exit(1)
         }
     }
 
     if (inputType == "protein") {
 
-        log.info """\
+        log.info(
+
+            """\
             N E M U   P I P E L I N E  ${NEMU_VERSION}
             ================================
             input type   : ${inputType}
@@ -1199,47 +1237,48 @@ workflow {
             IQ-TREE model: ${params.model}
             ASR model    : ${params.modelAsr}
             Threads      : ${params.threads}
-            """
-            .stripIndent()
+            """.stripIndent()
+        )
 
         if (!params.input) {
-            log.error "Input file path is empty or does not exist."
+            log.error("Input file path is empty or does not exist.")
             System.exit(1)
         }
-        def db_ok = params.db && (
-            file("${params.db}.ndb").exists() ||
-            file("${params.db}.nin").exists()
-        )
+        def db_ok = params.db && (file("${params.db}.ndb").exists() || file("${params.db}.nin").exists())
         if (!file(params.input).exists()) {
-            log.error "Input file path '${params.input}' is empty or does not exist."
+            log.error("Input file path '${params.input}' is empty or does not exist.")
             System.exit(1)
         }
         if (!db_ok) {
-            log.error "BLAST database path '${params.db}' is empty or does not exist (expected ${params.db}.ndb, .nin, or .nal)."
+            log.error("BLAST database path '${params.db}' is empty or does not exist (expected ${params.db}.ndb, .nin, or .nal).")
             System.exit(1)
         }
         if (!params.taxdump || !file(params.taxdump).exists()) {
-            log.error "Taxdump directory path '${params.taxdump}' is empty or does not exist."
+            log.error("Taxdump directory path '${params.taxdump}' is empty or does not exist.")
             System.exit(1)
         }
         if (!params.msaMode || !(params.msaMode in ["auto", "macse", "mafft_macse", "mafft"])) {
-            log.error "Invalid MSA mode specified. Set --msaMode to 'auto', 'macse', 'mafft_macse', or 'mafft'."
+            log.error("Invalid MSA mode specified. Set --msaMode to 'auto', 'macse', 'mafft_macse', or 'mafft'.")
             System.exit(1)
         }
 
         // Blast + Filter + Extract Nucleotide Sequences
         blastHead(
-            params.input, params.speciesName, 
-            params.taxdump, params.db, params.maxHits, 
-            params.gencode
+            params.input,
+            params.speciesName,
+            params.taxdump,
+            params.db,
+            params.maxHits,
+            params.gencode,
         )
 
         nuc_multifasta = blastHead.out.nuc_multifasta
         parsed_taxonomy = blastHead.out.taxonomy
         treefile = ""
-
-    } else {
-        log.info """\
+    }
+    else {
+        log.info(
+            """\
         N E M U   P I P E L I N E  ${NEMU_VERSION}
         ================================
         input type   : ${inputType}
@@ -1250,30 +1289,35 @@ workflow {
         IQ-TREE model: ${params.model}
         ASR model    : ${params.modelAsr}
         Threads      : ${params.threads}
-        """
-        .stripIndent()
+        """.stripIndent()
+        )
 
         treefile = params.treefile
         parsed_taxonomy = channel.empty()
 
         if (!params.input) {
-            log.error "Input file is required. Set --input."
+            log.error("Input file is required. Set --input.")
             System.exit(1)
         }
 
         input_fasta = channel.fromPath(params.input, checkIfExists: true)
-            .filter { fasta -> 
-            if (fasta.countFasta() >= params.minSeqs) return true
-            log.warn "Input file ${fasta.getName()} has less than ${params.minSeqs} sequences. SKIPPING. (during input validation)"
-            return false
-        }
+            .filter { fasta ->
+                if (fasta.countFasta() >= params.minSeqs) {
+                    return true
+                }
+                log.warn("Input file ${fasta.getName()} has less than ${params.minSeqs} sequences. SKIPPING. (during input validation)")
+                return false
+            }
         CHECK_INPUT_TYPE(input_fasta)
-        input_fasta_nuc = CHECK_INPUT_TYPE.out.filter { 
-            fasta, type ->
-            if (type == "DNA") return true
-            log.warn "Input file ${fasta.getName()} does not appear to be DNA sequences. SKIPPING. (after CHECK_INPUT_TYPE)"
-            return false
-        }.map { fasta, _type -> fasta }
+        input_fasta_nuc = CHECK_INPUT_TYPE.out
+            .filter { fasta, type ->
+                if (type == "DNA") {
+                    return true
+                }
+                log.warn("Input file ${fasta.getName()} does not appear to be DNA sequences. SKIPPING. (after CHECK_INPUT_TYPE)")
+                return false
+            }
+            .map { fasta, _type -> fasta }
 
         nuc_multifasta = input_fasta_nuc.map { fasta_file ->
             def name = fasta_file.getBaseName().replaceAll(/[^a-zA-Z0-9]/, '_')
@@ -1281,7 +1325,7 @@ workflow {
 
             if (!fastaHasOutgroup(fasta_file, params.outgroupId)) {
                 outgroupId = ""
-                log.warn "Outgroup ID '${params.outgroupId}' not found in FASTA headers of ${name}. This may lead to incorrect rooting of the tree and inaccurate mutation spectra. Continue anyway."
+                log.warn("Outgroup ID '${params.outgroupId}' not found in FASTA headers of ${name}. This may lead to incorrect rooting of the tree and inaccurate mutation spectra. Continue anyway.")
             }
             [name, fasta_file, outgroupId]
         }
@@ -1293,25 +1337,38 @@ workflow {
     // Noncoding sequences have no reading frame, so codon-aware aligners do not apply.
     def effective_msa_mode = (inputType == "noncds") ? "mafft" : params.msaMode
     if (effective_msa_mode != params.msaMode) {
-        log.warn "Input type is 'noncds'; overriding --msaMode '${params.msaMode}' to 'mafft' (codon-aware modes are not supported for noncoding sequences)."
+        log.warn("Input type is 'noncds'; overriding --msaMode '${params.msaMode}' to 'mafft' (codon-aware modes are not supported for noncoding sequences).")
     }
 
     // NEMU Core Workflow: Alignment, Phylogeny, ASR, Mutation Extraction, Spectra Derivation
-    nemuCore(nuc_multifasta, params.gencode, 
-             params.minSeqs, aligned, effective_msa_mode, 
-             params.model, params.modelAsr, 
-             treefile, params.treeShrink,
-             params.proba, params.phyloCoef,
-             params.rateCutoff,
-             params.plot, params.internalBranches, params.terminalBranches,
-             params.perBranch)
+    nemuCore(
+        nuc_multifasta,
+        params.gencode,
+        params.minSeqs,
+        aligned,
+        effective_msa_mode,
+        params.model,
+        params.modelAsr,
+        treefile,
+        params.treeShrink,
+        params.proba,
+        params.phyloCoef,
+        params.rateCutoff,
+        params.plot,
+        params.internalBranches,
+        params.terminalBranches,
+        params.perBranch,
+    )
 
     // generate readme
     // WRITE_README()
 
     // final outputs aggregation
     spectra_total = nemuCore.out.syn_spectrum.collectFile(
-        name: 'spectra_total.tsv', keepHeader: true, skip: 1)
+        name: 'spectra_total.tsv',
+        keepHeader: true,
+        skip: 1,
+    )
 
     publish:
     parsed_taxonomy = parsed_taxonomy
@@ -1327,7 +1384,9 @@ workflow {
 }
 
 output {
-    spectra_total { mode 'copy' }
+    spectra_total {
+        mode 'copy'
+    }
     parsed_taxonomy {
         mode 'copy'
         enabled params.inputType == 'protein'
