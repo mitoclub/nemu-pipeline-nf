@@ -22,52 +22,84 @@ params.db = ""
 params.taxdump = ""
 
 // Pipeline Logic
-params.inputType = "cds" // protein, cds, noncds
-params.speciesName = "" // Override species name
+params.inputType = "cds"
+// protein, cds, noncds
+params.speciesName = ""
+// Override species name
 params.gencode = 1
-params.maxHits = 2000 // Max tblastn hits per query
-params.minIdentSpecies = 80 // tblastn percent identity, species hits
-params.minCovSpecies = 0.5 // tblastn query coverage, species hits
-params.minIdentOutgroup = 70 // tblastn percent identity, outgroup hit
-params.minCovOutgroup = 0.5 // tblastn query coverage, outgroup hit
-params.minSeqs = 4 // Min sequences to proceed
-params.minMuts = 5 // Min reconstructed mutations to derive a spectrum
+params.maxHits = 2000
+// Max tblastn hits per query
+params.minIdentSpecies = 80
+// tblastn percent identity, species hits
+params.minCovSpecies = 0.5
+// tblastn query coverage, species hits
+params.minIdentOutgroup = 70
+// tblastn percent identity, outgroup hit
+params.minCovOutgroup = 0.5
+// tblastn query coverage, outgroup hit
+params.minSeqs = 4
+// Min sequences to proceed
+params.minMuts = 5
+// Min reconstructed mutations to derive a spectrum
 params.threads = 1
-params.saveIntermeds = false // Keep MSA scratch files in the task directory
-params.help = false // Show help message
-params.verbose = false // Verbose output for debugging (parsing of protein sequences from multifasta)
+params.saveIntermeds = false
+// Keep MSA scratch files in the task directory
+params.help = false
+// Show help message
+params.verbose = false
+// Verbose output for debugging (parsing of protein sequences from multifasta)
 
 // MSA & Tree
-params.outgroupId = "OUTGRP" // Manually specify outgroup sequence ID for 'nucleotide' input
-params.aligned = false // 'nucleotide' input can be pre-aligned
-params.msaMode = "auto" // auto, macse (accurate codon alignment), mafft_macse (fast codon alignment), mafft
-params.maxGapSeq = 0.5 // Drop sequences with a larger gap fraction
-params.maxGapSite = 0.5 // Drop alignment columns with a larger gap fraction
-params.treefile = "" // Provide pre-computed tree path to skip tree building
-params.model = "GTR+FO+G4+I" // IQ-TREE Model
-params.modelAsr = "GTR+FO+G4+I" // ASR Model
-params.treeShrink = true // Prune long branches with TreeShrink
-params.treeShrinkQuantile = 0.1 // TreeShrink branch-length quantile
-params.outgroupTopN = 5 // Keep OUTGRP when it is among this many longest branches
+params.outgroupId = "OUTGRP"
+// Manually specify outgroup sequence ID for 'nucleotide' input
+params.aligned = false
+// 'nucleotide' input can be pre-aligned
+params.msaMode = "auto"
+// auto, macse (accurate codon alignment), mafft_macse (fast codon alignment), mafft
+params.maxGapSeq = 0.5
+// Drop sequences with a larger gap fraction
+params.maxGapSite = 0.5
+// Drop alignment columns with a larger gap fraction
+params.treefile = ""
+// Provide pre-computed tree path to skip tree building
+params.model = "GTR+FO+G4+I"
+// IQ-TREE Model
+params.modelAsr = "GTR+FO+G4+I"
+// ASR Model
+params.treeShrink = true
+// Prune long branches with TreeShrink
+params.treeShrinkQuantile = 0.1
+// TreeShrink branch-length quantile
+params.outgroupTopN = 5
+// Keep OUTGRP when it is among this many longest branches
 
 // Mutation Extraction
-params.rateCutoff = 0 // 0 = no cutoff // TODO pass a list of rate categories
-params.proba = true // Weight mutations by ancestral-state probability
-params.minProba = 0.3 // Minimum ancestral-state probability
-params.phyloCoef = true // Downweight deep branches // TODO improve the coefficient
+params.rateCutoff = 0
+// 0 = no cutoff // TODO pass a list of rate categories
+params.proba = true
+// Weight mutations by ancestral-state probability
+params.minProba = 0.3
+// Minimum ancestral-state probability
+params.phyloCoef = true
+// Downweight deep branches // TODO improve the coefficient
 
 // Spectra Calculation
-params.plot = true // Generate plots
+params.plot = true
+// Generate plots
 
 // Subsets of mutations to derive spectra for
-params.internalBranches = false // Also derive spectra for internal branches
-params.terminalBranches = false // Also derive spectra for terminal branches
-params.perBranch = false // Also derive one spectrum per branch
+params.internalBranches = false
+// Also derive spectra for internal branches
+params.terminalBranches = false
+// Also derive spectra for terminal branches
+params.perBranch = false
+// Also derive one spectrum per branch
 
 // Type of spectra that will be aggregated to main output table 'spectra_total.tsv'. Can be 'syn', 'syn4f', 'nonsyn', 'all'
 // params.spectraType      = "syn"  // TODO implement
 // params.calc192          = true   // TODO implement
-params.minMuts192 = 16 // Minimum observations per 192-class context
+params.minMuts192 = 16
+// Minimum observations per 192-class context
 
 
 process PREPARE_TAXONOMY {
@@ -326,8 +358,10 @@ process MSA {
 
     script:
     // THRESHOLDS
-    LARGE_DATA_CUTOFF = 50 // Switch to Big Data workflow if seqs > this
-    MIN_SEQ_LEN = 100 // Pre-filter: remove sequences shorter than 100bp
+    LARGE_DATA_CUTOFF = 50
+    // Switch to Big Data workflow if seqs > this
+    MIN_SEQ_LEN = 100
+    // Pre-filter: remove sequences shorter than 100bp
     MAX_GAP_SEQ = params.maxGapSeq
     MAX_GAP_SITE = params.maxGapSite
 
@@ -672,6 +706,7 @@ process DERIVE_SPECTRA {
 
     output:
     path "ms12syn_labeled.txt", emit: syn_spectrum
+    path "ms192syn_labeled.txt", optional: true, emit: syn192_spectrum
     tuple val(id), path("*.tsv"), optional: true, emit: spectra_data
     tuple val(id), path("*.png"), optional: true, emit: spectra_plots
 
@@ -728,6 +763,15 @@ df = pd.read_csv('ms12syn.tsv', sep='\\t')
 df['QueryId'] = '${id}'
 df.to_csv('ms12syn_labeled.txt', sep='\\t', index=False)
     "
+
+    if [ -s ms192syn.tsv ]; then
+        python3 -c "
+import pandas as pd
+df = pd.read_csv('ms192syn.tsv', sep='\\t')
+df['QueryId'] = '${id}'
+df.to_csv('ms192syn_labeled.txt', sep='\\t', index=False)
+        "
+    fi
     """
 }
 
@@ -794,13 +838,13 @@ process WRITE_README {
 }
 
 // Helper: Check dependencies
-def commandExists(command: String) -> Boolean {
+def commandExists(command: String) -> boolean {
     def proc = ["bash", "-c", "command -v ${command}"].execute()
     proc.waitFor()
     return proc.exitValue() == 0
 }
 
-def fastaHasOutgroup(path, outgroupId) -> Boolean {
+def fastaHasOutgroup(path, outgroupId) -> boolean {
     // Case-sensitive, and the same three checks as match_outgroup.py:
     // record id, then a header token, then a substring.
     if (!outgroupId) {
@@ -1055,7 +1099,6 @@ workflow nemuCore {
     DRAW_TREE(just_tree_ch)
 
     MUT_EXTRACTION(
-
         ASR.out,
         gencode,
         proba_arg,
@@ -1084,6 +1127,7 @@ workflow nemuCore {
 
     emit:
     syn_spectrum = DERIVE_SPECTRA.out.syn_spectrum
+    syn192_spectrum = DERIVE_SPECTRA.out.syn192_spectrum
     encoded_headers = seq_num_verified_ch // encoded sequences after rmdp
     msa_tree = ASR.out
     tree_images = DRAW_TREE.out
@@ -1162,7 +1206,6 @@ workflow blastHead {
     if (params.verbose) {
         species_lst.subscribe { file ->
             println("Parsed species names are saved to file: ${file}\n\n")
-            // println "File content is:\n${file.text}"
         }
     }
 
@@ -1199,7 +1242,7 @@ workflow blastHead {
 workflow {
 
     main:
-    NEMU_VERSION = "2.0.0"
+    NEMU_VERSION = "2.1.0"
 
     // help message
     if (params.help) {
@@ -1223,7 +1266,6 @@ workflow {
     if (inputType == "protein") {
 
         log.info(
-
             """\
             N E M U   P I P E L I N E  ${NEMU_VERSION}
             ================================
@@ -1332,10 +1374,10 @@ workflow {
     }
 
     // Protein input is unaligned nucleotides from BLAST, so alignment always runs.
-    def aligned = (inputType == "protein") ? false : params.aligned
+    def aligned = inputType == "protein" ? false : params.aligned
 
     // Noncoding sequences have no reading frame, so codon-aware aligners do not apply.
-    def effective_msa_mode = (inputType == "noncds") ? "mafft" : params.msaMode
+    def effective_msa_mode = inputType == "noncds" ? "mafft" : params.msaMode
     if (effective_msa_mode != params.msaMode) {
         log.warn("Input type is 'noncds'; overriding --msaMode '${params.msaMode}' to 'mafft' (codon-aware modes are not supported for noncoding sequences).")
     }
@@ -1369,10 +1411,16 @@ workflow {
         keepHeader: true,
         skip: 1,
     )
+    spectra_total_192 = nemuCore.out.syn192_spectrum.collectFile(
+        name: 'spectra_total_192.tsv',
+        keepHeader: true,
+        skip: 1,
+    )
 
     publish:
     parsed_taxonomy = parsed_taxonomy
     spectra_total = spectra_total
+    spectra_total_192 = spectra_total_192
     spectra_data = nemuCore.out.spectra_data
     spectra_plots = nemuCore.out.spectra_plots
     mutation_logs = nemuCore.out.mutation_logs
@@ -1380,18 +1428,19 @@ workflow {
     encoded_headers = nemuCore.out.encoded_headers
     msa_tree = nemuCore.out.msa_tree
     tree_images = nemuCore.out.tree_images
-    // readme = WRITE_README.out
 }
 
 output {
     spectra_total {
         mode 'copy'
     }
+    spectra_total_192 {
+        mode 'copy'
+    }
     parsed_taxonomy {
         mode 'copy'
         enabled params.inputType == 'protein'
     }
-    // readme { mode 'copy' }
     spectra_plots {
         path { sample -> "${sample[0]}/images/" }
     }

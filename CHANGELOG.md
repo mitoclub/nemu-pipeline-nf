@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-30
+
+### Added
+
+- `DERIVE_SPECTRA` now labels `ms192syn.tsv` as `ms192syn_labeled.txt` (optional) when present and non-empty, and the workflow aggregates and publishes it to `spectra_total_192.tsv` alongside `spectra_total.tsv`. Samples without `ms192syn.tsv` are skipped; if no sample produces one, `spectra_total_192.tsv` is not created.
+- Helper scripts for building and testing MIDORI2 BLAST databases (`bin/prepare_midori_blastdb.sh`, `bin/midori_prepare_fasta.py`, `bin/midori_apply_taxids.py`, `bin/midori_taxid_report.py`, `bin/midori_test_query.py`, and `bin/test_midori_nemu.sh`).
+
+### Changed
+
+- Removed unneeded intermediate outputs: `asr.state` is deleted after `iqtree_anc.state` is written in `ASR`, and `--save-exp-muts` is no longer passed in `MUT_EXTRACTION`.
+- Reformatted `main.nf` spacing and braces.
+- BLAST database existence check in `main.nf` checks `.ndb` and `.nin` (no longer `.nal`).
+
+### Fixed
+
+- Fixed `NUM_SEQS_FLT` handling and early-exit flow in `MSA` so the cleanup trap still runs and `NUM_SEQS_FLT=0` is emitted when too few sequences remain after filtering.
+- Restored Nextflow 25.10-compatible function signatures for `commandExists`, `fastaHasOutgroup`, and `printHelpMessage` in `main.nf` (fixes compilation error caused by Nextflow 26-style parameter/return type syntax).
+
 ## [2.0.0] - 2026-11-19
 
 ### Added
